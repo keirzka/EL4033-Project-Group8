@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+results/logs/
+results/figures/
+results/tables/
+*.npz
+.pytest_cache/

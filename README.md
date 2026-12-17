@@ -1,0 +1,37 @@
+# EL4033 Motor Fault Detection for a Quadrotor
+
+Detect and isolate a single motor loss-of-effectiveness fault of a quadrotor from IMU + motor commands, comparing
+five detectors: static residual threshold, nominal EKF + chi-square, 7-state body-frame AEKF + CUSUM, 1D-CNN, LSTM.
+
+> Status: skeleton. Report: TBD. Video: TBD. Large files (trained models, raw logs): TBD.
+
+## Layout
+| Path | Owner | Content |
+| --- | --- | --- |
+| `sim/` | R1 | quadrotor plant, controller; `mock_*` are stand-ins until the real plant lands |
+| `detectors/` | R2, R3 | `residual_thresh.py` (R2, done); `ekf_chi2.py`, `aekf_cusum.py` (R3, stubs); `registry.py`, `dummy.py` |
+| `learning/` | R4 | data generator, 1D-CNN/LSTM, training, `streaming.py` (stub) |
+| `pipeline/` | R5 | episode runner (working version on the mock plant) |
+| `eval/` | R2 | alarm logic, metrics, calibration, benchmark runner, aggregation, plots |
+| `configs/` | all | `protocol.yaml`, `scenarios.yaml`, per-detector configs |
+| `docs/protocol.md` | all | interface, seeds, metric definitions, open items |
+| `tests/` | all | `pytest` |
+
+## Setup
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+make test
+```
+
+## Reproduce (current skeleton, mock plant)
+```bash
+make calibrate   # writes configs/residual_thresh.yaml from healthy calibration seeds
+make quick       # 1 seed per cell over S1-S5, then aggregates to results/tables/
+make bench       # full matrix (112 episodes per profile, 2 profiles)
+make results     # tables and figures
+```
+Detectors that are still stubs are skipped automatically.
+
+## Contributors
+TBD (name, NIM, Git account), citations, license.

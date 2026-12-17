@@ -1,0 +1,41 @@
+# Per profile (hover, figure8). 112 episodes per profile -> 224 rollouts -> 1120 detector evaluations.
+profiles: [hover, figure8]
+scenarios:
+  S1:
+    desc: nominal sanity check
+    maneuver: dynamic
+    wind: false
+    noise_scale: 1.0
+    seeds_per_cell: 2
+    fault_types: [{type: step, gamma: 0.0}, {type: step, gamma: 0.5}]
+  S2:
+    desc: main multi-severity benchmark
+    maneuver: dynamic
+    wind: false
+    noise_scale: 1.0
+    seeds_per_cell: 2
+    fault_types: [{type: step, gamma: 0.0}, {type: step, gamma: 0.25}, {type: step, gamma: 0.5}, {type: step, gamma: 0.7}]
+  S3:
+    desc: robustness (gust + IMU noise 2x-3x)
+    maneuver: dynamic
+    wind: true
+    noise_scale: 2.5
+    seeds_per_cell: 2
+    fault_types: [{type: step, gamma: 0.0}, {type: step, gamma: 0.5}]
+  S4:
+    desc: healthy aggressive, false-alarm test
+    maneuver: aggressive
+    wind: true
+    noise_scale: 2.5          # OPEN: plan says "cepat + gust", noise level not stated
+    healthy_episodes: 16
+  S5:
+    desc: OOD severity and ramp
+    maneuver: dynamic
+    wind: false               # OPEN: plan does not say whether S5 has wind
+    noise_scale: 1.0
+    seeds_per_cell: 2
+    fault_types:
+      - {type: step, gamma: 0.35}
+      - {type: step, gamma: 0.6}
+      - {type: step, gamma: 0.8}
+      - {type: ramp, gamma: 0.5, ramp_s: 2.0}   # OPEN: ramp end value and duration not specified in plan

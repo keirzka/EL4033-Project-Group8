@@ -1,0 +1,21 @@
+# PROPOSAL by R2 (17 Des 2026). See docs/protocol.md. Change only via PR + announcement.
+dt: 0.01                 # detector rate 100 Hz (plant 200 Hz, 2 substeps per detector step)
+seeds:
+  train: [0, 999]        # R4 dataset
+  val: [1000, 1999]      # R3 tuning (Q,R,nu,h), R4 early stopping / M-of-N
+  calib: [2000, 2199]    # R2 baseline threshold calibration
+  eval_base: 10000       # frozen evaluation seeds; nobody touches before 19 Des
+alarm:
+  M: 3                   # confirm if >= M of last N steps have pred_class != 0
+  N: 5
+  detect_window_s: 1.5   # fault counts as detected if confirmed alarm within this window after t_f
+far_target_per_min: 1.0  # common operating-point rule for ALL detectors (validation/calib data)
+episode:
+  max_t: 8.0
+  post_fault_s: 1.5
+  t_fault_range: [2.0, 5.5]
+  tilt_crash_deg: 75
+  tilt_alarm_deg: 60
+timing:
+  skip_first_steps: 50
+  realtime_budget_ms: 10.0
