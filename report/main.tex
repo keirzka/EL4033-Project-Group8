@@ -1,0 +1,240 @@
+%% EL4033 Robotics project report -- IEEEtran journal, two-column. HARD LIMIT: 10 pages incl. figures, tables, references.
+%% File name to submit: EL4033-Project-Group<N>.pdf   Build: latexmk -pdf main.tex   (or Overleaf)
+\documentclass[journal]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% ---- drafting helpers: delete every \todo before submitting (grep -n todo main.tex) ----
+\newcommand{\todo}[1]{{\color{red}[TODO: #1]}}
+\newcommand{\gam}{\boldsymbol{\gamma}}
+\newcommand{\bu}{\mathbf{u}}
+
+\hyphenation{op-tical net-works semi-conduc-tor}
+
+\begin{document}
+
+\title{Motor Fault Detection and Isolation for a Quadrotor:\\
+Body-Frame Augmented EKF with CUSUM versus 1D-CNN and LSTM}
+
+% Journal style author block. Fill names and NIM (same data as the Contribution Table).
+\author{\todo{Name 1 (NIM)}, \todo{Name 2 (NIM)}, \todo{Name 3 (NIM)}, \todo{Name 4 (NIM)}, and \todo{Name 5 (NIM)}%
+\thanks{EL4033 Robotics, Institut Teknologi Bandung, 2026--2027/I. Group TODO-N.}%
+\thanks{Code: \texttt{TODO-git-url}. Video: \texttt{TODO-youtube-url}.}}
+
+\maketitle
+
+%% ======================================================================
+\begin{abstract}
+%% Owner: R5. ~150--200 words, written LAST from final numbers. Cover: problem, the two approaches,
+%% the five detectors, main quantitative result (delay, TPR, FAR, isolation), robustness/OOD finding, CPU latency.
+\todo{Abstract.}
+\end{abstract}
+
+\begin{IEEEkeywords}
+quadrotor, fault detection and isolation, augmented extended Kalman filter, CUSUM, 1D-CNN, LSTM.
+\end{IEEEkeywords}
+
+%% ======================================================================
+\section{Introduction}\label{sec:intro}
+%% Owner: R2. Budget: Introduction + Related Work together ~1.0--1.1 page (Abstract+Intro+SotA = 1.5 pages).
+\IEEEPARstart{A}{} quadrotor that loses thrust effectiveness in one motor becomes unstable within seconds,
+so a fault must be detected and the faulty motor identified before the attitude exceeds a recoverable range.
+\todo{Motivation (safety), problem statement in one sentence: detect and isolate a single-motor loss of effectiveness from IMU and motor commands.}
+
+The contributions of this work are:
+\begin{itemize}
+  \item \todo{a 12-state quadrotor simulator with actuator lag, wind and sensor noise, giving a realistic model mismatch;}
+  \item \todo{five detectors compared on identical inputs, scenarios and metrics;}
+  \item \todo{an analysis of the minimum detectable fault size and empirical results across nominal, windy and out-of-distribution conditions.}
+\end{itemize}
+
+\subsection{Related Work and State of the Art}\label{sec:related}
+%% Three groups + a positioning table. State explicitly which works are the SotA of each approach.
+%% Do NOT put reported numbers of other papers next to ours (different data/definitions). Avoid "first/novel" claims.
+\textit{Model-based estimation.} Two-stage Kalman filters~\cite{amoozgar2013} and augmented EKFs that treat
+loss of effectiveness as random-walk states~\cite{lu2014} estimate actuator faults online. \todo{Our 7-state body-frame AEKF is a simplified variant of this line.}
+
+\textit{Data-driven methods.} LSTM-based detection and identification using dynamic symmetry~\cite{garg2023},
+hybrid LSTM/CNN models trained on simulated propeller faults~\cite{tong2023}, and an LSTM+1D-CNN model trained on
+hardware-in-the-loop data~\cite{khaneghaei2025}. \todo{Relate our 1D-CNN and LSTM to these.}
+
+\textit{Simulators.} \texttt{gym-pybullet-drones}~\cite{panerati2021} is a common simulation environment; we use our own
+plant for exact parameter control and analytical Jacobians. \todo{Add 1--2 survey references on UAV FDI/FTC.}
+
+%% Optional positioning table (uncomment and fill):
+% \begin{table}[!t]\centering\caption{Positioning of related work}\label{tab:related}
+% \begin{tabular}{llll}\toprule Work & Approach & Fault type & Validation\\\midrule \todo{} & & & \\\bottomrule\end{tabular}\end{table}
+
+%% ======================================================================
+\section{Problem Formulation and System Modelling}\label{sec:problem}
+%% Owner: R1 (R3 reviews). Budget 1.5 pages. Robot, environment, task, assumptions, inputs/outputs, formal statement, metrics.
+\subsection{Problem Statement}
+\todo{Robot: quadrotor, X configuration. Environment: wind (Ornstein--Uhlenbeck gusts). Task: online detection and isolation of one faulty motor.
+Inputs: IMU $\mathbf{y}_k=[a_x,a_y,a_z,p,q,r]$ at 100~Hz and motor commands $\bu_k$. Output: $\hat c_k\in\{0,1,2,3,4\}$ (0 = healthy).
+Assumptions: single motor fault, effectiveness $\gamma_i\in[0,1]$, bounded wind, no GPS/magnetometer.}
+
+\subsection{Quadrotor and Fault Model}
+World frame ENU, body frame FLU; motors 1--4 are front-right (CCW), front-left (CW), back-left (CCW), back-right (CW).
+The state is $\mathbf{x}=[p_x,p_y,p_z,v_x,v_y,v_z,\phi,\theta,\psi,p,q,r]^\top$ with first-order actuator lag $\tau_m\approx0.03$~s,
+thrust saturation, linear drag, wind and IMU noise with bias drift. \todo{Newton--Euler equations (ENU/FLU).}
+With effectiveness $\gam=[\gamma_1,\dots,\gamma_4]^\top$,
+\begin{equation}\label{eq:alloc}
+\begin{bmatrix}F_z\\ \tau_x\\ \tau_y\\ \tau_z\end{bmatrix}=\mathbf{M}\,\mathrm{diag}(\gam)\,\bu,\quad
+\mathbf{M}=\begin{bmatrix}1&1&1&1\\ -\tfrac{l}{\sqrt2}&\tfrac{l}{\sqrt2}&\tfrac{l}{\sqrt2}&-\tfrac{l}{\sqrt2}\\
+-\tfrac{l}{\sqrt2}&-\tfrac{l}{\sqrt2}&\tfrac{l}{\sqrt2}&\tfrac{l}{\sqrt2}\\ c_\tau&-c_\tau&c_\tau&-c_\tau\end{bmatrix},
+\end{equation}
+where $l$ is the arm length and $c_\tau=k_Q/k_T$. The accelerometer measures specific force, so $a_z\approx F_z/m$ in hover.
+\todo{Sensor/noise model, parameter table ($m$, $J$, $l$, $k_T$, $k_Q$, $\tau_m$, noise std).}
+
+\subsection{Performance Metrics}
+\todo{Define formally: detection delay, TPR, FAR, isolation accuracy and macro-F1, pre-crash rate, CPU inference time (see docs/protocol.md).}
+
+%% ======================================================================
+\section{Methods}\label{sec:methods}
+%% Budget 2.0 pages. Classical: R3. Deep learning: R4. Baselines: R2 (short).
+\subsection{Static Residual Threshold and Nominal EKF with $\chi^2$ Test}
+\todo{R2/R3: nominal model prediction $y_{\mathrm{nom}}=\Lambda\mathbf{M}\bu+$gyroscopic term; whitened, smoothed residual; threshold $\tau$; isolation by residual direction.
+Nominal EKF: innovation $\chi^2$ test and residual-direction projection.}
+
+\subsection{7-State Body-Frame AEKF with CUSUM}
+State $\mathbf{x}_a=[p,q,r,\gamma_1,\dots,\gamma_4]^\top$, measurement $[p,q,r,a_z]^\top$, random-walk effectiveness $\dot\gam=\mathbf{w}_\gamma$, 100~Hz.
+\todo{R3: Jacobians, noise covariances $Q,R$, initialisation.} Alarm for motor $i$ uses a one-sided CUSUM on $e_i(k)=1-\hat\gamma_i(k)$:
+\begin{equation}\label{eq:cusum}
+g_i(k)=\max\big(0,\,g_i(k-1)+e_i(k)-\nu\big),\qquad g_i(k)>h\Rightarrow\text{alarm motor }i.
+\end{equation}
+\todo{Tuned values of $\nu$ and $h$ and how they were chosen.}
+
+\subsection{1D-CNN and LSTM Classifiers}
+Input: sliding window $W=30$ steps (0.30~s at 100~Hz) of 10 standardized channels
+$(a_x,a_y,a_z,p,q,r,u_1,\dots,u_4)$. Output: 5 classes (healthy, motor 1--4 faulty).
+The 1D-CNN has three Conv1D blocks ($32\to64\to64$, kernel 3--5) with BatchNorm and ReLU, global average pooling and a linear layer ($\approx$40k parameters);
+the LSTM has 2 layers of hidden size 64 and a linear head ($\approx$55k parameters).
+Training uses class-weighted cross-entropy. \todo{Dataset: 500 episodes $\times$ at most 8~s at 100~Hz; maneuvers; fault time $t_f\sim\mathcal U(2.0,5.5)$~s;
+training severities $\{0.0,0.25,0.50,0.70\}$; 20\% healthy; termination rule against post-crash bias; split 70/15/15 per episode; optimizer, epochs, seeds.}
+
+\subsection{Common Alarm Logic}
+All detectors share an $M$-of-$N$ confirmation ($M=\todo{3}$, $N=\todo{5}$) and are tuned to the same false-alarm target on validation data.
+
+%% ======================================================================
+\section{Analysis}\label{sec:analysis}
+%% Owner: R5 (R2 supplies the hypothesis-test/CUSUM trade-off and the static-threshold analysis; R3 supplies observability). Budget 1.5 pages.
+\subsection{Observability of $\gam$}
+\todo{R3: local observability of $(p,q,r,\gam)$; $\mathrm{rank}(\mathbf{M})=4$ so all $\gamma_i$ are locally observable while $u_i>0$; degradation as thrust $\to0$.}
+
+\subsection{Detection--False-Alarm Trade-off}
+\todo{R2: per-step $P_{FA}=Q(\tau)$, $P_D=Q(\tau-\mu)$; Siegmund approximation of CUSUM ARL$_0$/ARL$_1$ (verify against a textbook); conversion to FAR per minute and delay at 100~Hz.}
+
+\subsection{Minimum Detectable Fault Size}
+\todo{R5: normalized innovation $\tilde{\mathbf r}_k=\mathbf S_k^{-1/2}(\mathbf g_i\Delta\gamma_i+\mathbf D\mathbf d_k+\mathbf v_k)$ and the bound
+$|\Delta\gamma_i|>\big(\|\mathbf S_k^{-1/2}\mathbf D\|\bar d+\tau_\alpha+\tau_\beta\big)/\|\mathbf S_k^{-1/2}\mathbf g_i\|$;
+R2: scalar static-threshold case with lag term $\tau_m\Lambda\mathbf M\dot{\bu}$. State honestly that the bound is local near hover, assumes bounded wind, and weakens as thrust $\to0$.}
+
+%% ======================================================================
+\section{Experiments and Results}\label{sec:results}
+%% Budget 1.9 pages total. Setup ~0.5 page (R2), Results ~1.4 page. Every number comes from scripts (make results), never typed by hand.
+\subsection{Experimental Setup}
+\todo{Plant and controller parameters; detector configurations; scenarios S1--S5 (Table~\ref{tab:scen}); seed split and common operating-point rule;
+CPU and software versions; timing method (single thread, first 50 steps skipped).}
+
+\begin{table}[!t]
+\centering
+\caption{Evaluation scenarios (per flight profile: hover and figure-eight)}\label{tab:scen}
+\begin{tabular}{@{}llr@{}}
+\toprule
+Scenario & Condition & Episodes\\
+\midrule
+S1 Nominal & no wind, $\gamma\in\{0.0,0.5\}$ & 16\\
+S2 Main & dynamic maneuvers, $\gamma\in\{0.0,0.25,0.5,0.7\}$ & 32\\
+S3 Robustness & gust, IMU noise $2$--$3\times$, $\gamma\in\{0.0,0.5\}$ & 16\\
+S4 Healthy aggressive & fast maneuvers + gust, $\gamma=1$ & 16\\
+S5 OOD & $\gamma\in\{0.35,0.60,0.80\}$ and ramp fault & 32\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Results}
+%% Order: S2 main -> S3/S4 robustness & FAR -> S5 OOD -> CPU time -> near-detectability (for Analysis).
+\begin{table*}[!t]
+\centering
+\caption{Main results (mean $\pm$ std over seeds). \todo{Replace with the table generated by make results.}}\label{tab:main}
+\IfFileExists{tables/main_results.tex}{\input{tables/main_results.tex}}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Scenario & Detector & TPR & Delay med. (p95) [ms] & FAR [/min] & Isolation acc. & Macro-F1\\
+\midrule
+S2 & Residual thr. & \todo{} & \todo{} & \todo{} & \todo{} & \todo{}\\
+S2 & EKF+$\chi^2$ & \todo{} & \todo{} & \todo{} & \todo{} & \todo{}\\
+S2 & AEKF+CUSUM & \todo{} & \todo{} & \todo{} & \todo{} & \todo{}\\
+S2 & 1D-CNN & \todo{} & \todo{} & \todo{} & \todo{} & \todo{}\\
+S2 & LSTM & \todo{} & \todo{} & \todo{} & \todo{} & \todo{}\\
+\bottomrule
+\end{tabular}
+}
+\end{table*}
+
+% \begin{figure}[!t]\centering
+%   \includegraphics[width=\columnwidth]{figures/tradeoff.pdf}
+%   \caption{FAR versus detection delay on S2.}\label{fig:tradeoff}
+% \end{figure}
+\todo{Results paragraphs: one claim + number + reference per paragraph. Report negative results as they are (e.g., DL losing in S5, CNN FAR under wind).
+Include: confusion matrices (S2), TPR vs.\ $\gamma$, S2$\to$S3/S5 gaps, CPU time against the 10~ms real-time budget.}
+
+%% ======================================================================
+\section{Discussion}\label{sec:discussion}
+%% Owner: R5. Strengths/weaknesses of each approach, when one is preferable, limitations, future work -- supported by results and math.
+\todo{Strengths and weaknesses; when to prefer physics-based vs.\ data-driven; limitations (simulation only, single fault, local analysis, 2 evaluation seeds per cell,
+FAR resolution of S4); future work.}
+
+\section{Conclusion}\label{sec:conclusion}
+\todo{Owner R5: answer the question, give the headline numbers, one sentence of future work.}
+
+%% ======================================================================
+%% Required: contribution statement BEFORE the bibliography (individual grade depends on it).
+\section*{Contribution Table}
+\begin{table*}[!t]
+\centering
+\caption{Contribution statement}\label{tab:contrib}
+\small
+\begin{tabular}{@{}p{0.11\textwidth}p{0.17\textwidth}p{0.2\textwidth}p{0.2\textwidth}p{0.2\textwidth}@{}}
+\toprule
+Name (NIM) & Responsibility & Report sections & Code & Experiments\\
+\midrule
+\todo{R1} & Quadrotor and fault simulation & Problem Formulation \& Modelling & \texttt{sim/} & Plant validation (hover, tracking, crash dynamics)\\
+\todo{R2} & Baseline and evaluation & Introduction \& Related Work; Experiment Setup & \texttt{detectors/residual\_thresh.py}, \texttt{eval/} & Threshold calibration; cross-detector benchmark\\
+\todo{R3} & Classical estimation & Methods (classical) & \texttt{detectors/ekf\_chi2.py}, \texttt{detectors/aekf\_cusum.py} & Tuning $Q,R,\nu,h$; EKF vs.\ AEKF; $Q_\gamma$ ablation\\
+\todo{R4} & Learning & Methods (deep learning) & \texttt{learning/} & Window and feature ablations; CNN vs.\ LSTM; 3--5 seeds\\
+\todo{R5} & Integration and robustness (PM) & Abstract; Analysis; Discussion; Conclusion & \texttt{pipeline/} & Wind/noise, OOD, ramp, pre-crash tests\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+%% Required: GenAI declaration (missing = 50% score reduction). One row per tool per member's use; include the work plan.
+\section*{Declaration of Generative AI Use}
+\todo{State, for each tool: the tool, the purpose (code generation, report writing, figure generation, data analysis, planning), and the parts of the work produced with its help.
+Include the use of AI in drafting the work plan and in this report/template. Example row format below.}
+
+\begin{table}[!t]
+\centering
+\caption{Generative AI tools used}\label{tab:genai}
+\small
+\begin{tabular}{@{}p{0.2\columnwidth}p{0.3\columnwidth}p{0.38\columnwidth}@{}}
+\toprule
+Tool & Purpose & Parts of the work\\
+\midrule
+\todo{tool name} & \todo{purpose} & \todo{sections / files}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ======================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
