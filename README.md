@@ -15,7 +15,9 @@ five detectors: static residual threshold, nominal EKF + chi-square, 7-state bod
 | `eval/` | R2 | alarm logic, metrics, calibration, benchmark runner, aggregation, plots |
 | `configs/` | all | `protocol.yaml`, `scenarios.yaml`, per-detector configs |
 | `docs/protocol.md` | all | interface, seeds, metric definitions, open items |
+| `docs/TODO_team.md` | all | per-member to-do linked to the shared code |
 | `tests/` | all | `pytest` |
+| `report/` | all | IEEEtran LaTeX template (`main.tex`, `references.bib`); build with `make -C report` |
 
 ## Setup
 ```bash
@@ -29,7 +31,10 @@ make test
 make calibrate   # writes configs/residual_thresh.yaml from healthy calibration seeds
 make quick       # 1 seed per cell over S1-S5, then aggregates to results/tables/
 make bench       # full matrix (112 episodes per profile, 2 profiles)
-make results     # tables and figures
+make supplement  # optional extra cells (configs/supplement.yaml)
+make check       # seed-leakage check, run before the final benchmark
+make timing      # single-thread CPU inference time (replay of logged inputs)
+make results     # check + tables (results/tables), figures (results/figures), report/tables/main_results.tex
 ```
 Detectors that are still stubs are skipped automatically.
 

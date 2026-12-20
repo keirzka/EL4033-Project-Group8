@@ -1,5 +1,5 @@
 import yaml
-from eval.run_benchmark import build_specs
+from eval.run_benchmark import build_specs, load_scenarios
 from detectors.dummy import DummyDetector
 from detectors.residual_thresh import ResidualThreshold
 from pipeline.run_episode import run_episode
@@ -35,3 +35,19 @@ def test_episode_roundtrip(tmp_path):
     save_episode(tmp_path / "e.npz", ep)
     back = load_episode(tmp_path / "e.npz")
     assert set(back["det"]) == {"dummy", "residual_thresh"}
+
+
+def test_supplement_seeds_do_not_collide_with_main():
+    sup = yaml.safe_load(open("configs/supplement.yaml"))
+    sup["profiles"] = ["hover"]
+    main_seeds = {s["seed"] for s in build_specs(scn, proto, "hover")}
+    sup_seeds = {s["seed"] for s in build_specs(sup, proto, "hover")}
+    assert not (main_seeds & sup_seeds) and len(sup_seeds) == 16 + 100
+
+
+def test_filtering_scenarios_keeps_seeds():
+    def ids(c):
+        return {(s["scenario"], s["fault_motor"], s["severity"], s["rep"]): s["seed"] for s in build_specs(c, proto, "hover")}
+    full = ids(load_scenarios("configs/scenarios.yaml"))
+    sub = ids(load_scenarios("configs/scenarios.yaml", ["S3"]))
+    assert sub and all(full[k] == v for k, v in sub.items())

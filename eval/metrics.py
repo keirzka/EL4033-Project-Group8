@@ -18,6 +18,7 @@ def episode_metrics(ep, det, M=3, N=5, window_s=1.5):
     faulty = motor > 0
     pre = (t < tf) if faulty else np.ones(len(t), dtype=bool)
     out = dict(faulty=faulty, rep=meta.get("rep", 0), scenario=meta["scenario"], true=int(motor),
+               severity=meta["severity"], wind=bool(meta["wind"]), fault_type=meta["fault_type"],
                fa_onsets=_onsets(c[pre]), pre_time_s=float(pre.sum() * dt), detected=False,
                delay_ms=np.nan, correct=False, pre_crash=False, carryover=False, pred=0)
     out["fa_any"] = out["fa_onsets"] > 0
@@ -87,3 +88,12 @@ def summarize(eps):
 def timing_stats(episodes, det, skip=50):
     v = np.concatenate([e["det"][det]["infer_ms"][skip:] for e in episodes if len(e["det"][det]["infer_ms"]) > skip])
     return dict(mean_ms=float(v.mean()), p95_ms=float(np.percentile(v, 95))) if v.size else dict(mean_ms=np.nan, p95_ms=np.nan)
+
+
+def tpr_by_gamma(ms, fault_type="step"):
+    """{gamma: TPR} over faulty episodes of one fault type."""
+    out = {}
+    for g in sorted({m["severity"] for m in ms if m["faulty"] and m["fault_type"] == fault_type}):
+        sel = [m for m in ms if m["faulty"] and m["fault_type"] == fault_type and m["severity"] == g]
+        out[g] = sum(m["detected"] for m in sel) / len(sel)
+    return out

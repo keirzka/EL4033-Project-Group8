@@ -1,4 +1,4 @@
-# Interface and evaluation protocol
+# Interface and evaluation protocol (PROPOSAL by R2, 17 Dec 2026)
 
 Status: **proposed default**. In force unless a team member objects (issue/PR/chat) before **Fri 18 Dec 12:00 WIB**
 (adjust this deadline when announcing). Anything marked OPEN is not decided by the work plan and needs an owner's answer.
@@ -52,3 +52,9 @@ Keys: `t[T]`, `x[T,12]`, `u[T,4]`, `imu[T,6]`, `gamma_true[T,4]`, `t_crash`, `t_
 2. R5: add supplementary cell S3b (wind + gamma 0.70/0.80)? The plan has no cell testing gamma = 0.80 with wind.
 3. R1: timing convention (section 2) and the real plant parameters.
 4. Who writes Results, Contribution Table, GenAI Declaration (proposal: R2).
+
+## 8. Detector `score` semantics (needed by eval/tradeoff.py and calibration)
+`score` must be a scalar statistic such that the detector's raw alarm is `score > threshold` (residual norm for the baseline,
+chi-square statistic for EKF, max_i g_i for CUSUM, 1 - P(healthy) for CNN/LSTM). `pred_class` is the raw per-step class
+(0 when no alarm). The M-of-N confirmation is applied outside the detector by `eval/alarm_logic.py`.
+Detectors register in `detectors/registry.py` and read `configs/<name>.yaml`.

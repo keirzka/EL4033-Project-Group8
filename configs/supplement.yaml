@@ -1,0 +1,18 @@
+# Supplementary cells, reported separately from the 1,120-evaluation matrix. Run: make supplement
+# Own seed blocks (10, 11) so seeds never collide with S1-S5 (blocks 0-4).
+scenarios:
+  S3b:
+    desc: near-detectability with wind (gamma 0.70/0.80); proposed to R5, not in the work plan
+    seed_block: 10
+    maneuver: dynamic
+    wind: true
+    noise_scale: 2.5
+    seeds_per_cell: 2
+    fault_types: [{type: step, gamma: 0.7}, {type: step, gamma: 0.8}]
+  S4x:
+    desc: extra healthy aggressive episodes to improve FAR resolution
+    seed_block: 11
+    maneuver: aggressive
+    wind: true
+    noise_scale: 2.5
+    healthy_episodes: 100

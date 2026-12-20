@@ -6,3 +6,13 @@ results/figures/
 results/tables/
 *.npz
 .pytest_cache/
+results/logs_supp/
+report/tables/
+report/main.pdf
+report/*.aux
+report/*.log
+report/*.bbl
+report/*.blg
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
