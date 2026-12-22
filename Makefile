@@ -1,7 +1,7 @@
 PY ?= python
 DETS ?= residual_thresh,ekf_chi2,aekf_cusum,cnn1d,lstm
 
-.PHONY: install test quick calibrate bench supplement check timing results
+.PHONY: train install test quick calibrate bench supplement check timing results
 
 install:
 	$(PY) -m pip install -r requirements.txt
@@ -33,3 +33,10 @@ results: check
 	$(PY) -m eval.aggregate
 	$(PY) -m eval.plots
 	$(PY) -m eval.tables_tex
+
+train:
+	for m in cnn1d lstm; do for s in 0 1 2; do $(PY) -m learning.train --model $$m --seed $$s; done; done
+	for w in 10 50; do $(PY) -m learning.train --model cnn1d --window $$w --out learning/weights/ablation/cnn1d_W$$w.pt; done
+	for f in imu cmd; do $(PY) -m learning.train --model cnn1d --features $$f --out learning/weights/ablation/cnn1d_$$f.pt; done
+	$(PY) -m learning.evaluate learning/weights/*.pt --write
+	$(PY) -m learning.evaluate learning/weights/ablation/*.pt --out learning/results_ablation.csv
