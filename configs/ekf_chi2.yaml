@@ -1,0 +1,9 @@
+# Nominal 3-state body-frame EKF + chi-square innovation test (owner: R3).
+# Tuned strictly on validation seeds 1300-1515 (within protocol val range 1000-1999)
+# to the common FAR target (<= 1.0 false alarms/min on healthy aggressive+wind flights).
+q_omega: [0.001, 0.001, 0.001]
+r_gyro: [0.0001, 0.0001, 0.0001]
+r_az: 0.16
+p0_omega: [0.01, 0.01, 0.01]
+window: 1
+tau: 13.2150
