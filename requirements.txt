@@ -3,5 +3,5 @@ scipy>=1.11
 pyyaml>=6.0
 matplotlib>=3.8
 pytest>=8.0
-# R4 (learning): uncomment when training code lands
-# torch>=2.2
+# R4 (learning)
+torch>=2.2

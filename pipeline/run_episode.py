@@ -7,8 +7,9 @@ detector.update(imu_k, u_k, dt) is called after plant.step.
 import time
 import numpy as np
 from sim.params import QuadParams
-from sim.mock_plant import MockPlant
-from sim.mock_controller import MockController
+from sim.plant import QuadrotorPlant
+from sim.controller import CascadedPIDController
+from sim.trajectories import get_reference
 
 
 def make_gamma(spec, t, t_f):
@@ -24,7 +25,7 @@ def make_gamma(spec, t, t_f):
     return g
 
 
-def run_episode(spec, detectors, params=None, plant_cls=MockPlant, controller_cls=MockController,
+def run_episode(spec, detectors, params=None, plant_cls=QuadrotorPlant, controller_cls=CascadedPIDController,
                 dt=0.01, max_t=8.0, post_fault_s=1.5, t_fault_range=(2.0, 5.5)):
     params = params or QuadParams()
     ss = np.random.SeedSequence(spec["seed"])
@@ -38,6 +39,7 @@ def run_episode(spec, detectors, params=None, plant_cls=MockPlant, controller_cl
     t_f = float(rng_fault.uniform(*t_fault_range)) if faulty else float("nan")
     t_end = min(max_t, t_f + post_fault_s) if faulty else max_t
     x = plant.initial_state()
+    ref_name = "aggressive" if spec.get("maneuver") == "aggressive" else spec["profile"]
     wind = np.zeros(3)
     ou_sigma = 1.0 if spec["wind"] else 0.0
     n = int(round(t_end / dt))
@@ -46,7 +48,7 @@ def run_episode(spec, detectors, params=None, plant_cls=MockPlant, controller_cl
     t_crash = t_tilt60 = float("nan")
     for k in range(n):
         t = k * dt
-        u = ctrl.act(x, {"z": 1.0})
+        u = ctrl.act(x, get_reference(ref_name, t))
         gamma = make_gamma(spec, t, t_f)
         wind += -wind / 1.0 * dt + ou_sigma * np.sqrt(dt) * rng_wind.normal(size=3)
         x, imu, crashed = plant.step(x, u, gamma, wind, dt)

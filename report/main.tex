@@ -114,10 +114,16 @@ g_i(k)=\max\big(0,\,g_i(k-1)+e_i(k)-\nu\big),\qquad g_i(k)>h\Rightarrow\text{ala
 \subsection{1D-CNN and LSTM Classifiers}
 Input: sliding window $W=30$ steps (0.30~s at 100~Hz) of 10 standardized channels
 $(a_x,a_y,a_z,p,q,r,u_1,\dots,u_4)$. Output: 5 classes (healthy, motor 1--4 faulty).
-The 1D-CNN has three Conv1D blocks ($32\to64\to64$, kernel 3--5) with BatchNorm and ReLU, global average pooling and a linear layer ($\approx$40k parameters);
-the LSTM has 2 layers of hidden size 64 and a linear head ($\approx$55k parameters).
-Training uses class-weighted cross-entropy. \todo{Dataset: 500 episodes $\times$ at most 8~s at 100~Hz; maneuvers; fault time $t_f\sim\mathcal U(2.0,5.5)$~s;
-training severities $\{0.0,0.25,0.50,0.70\}$; 20\% healthy; termination rule against post-crash bias; split 70/15/15 per episode; optimizer, epochs, seeds.}
+The 1D-CNN has three Conv1D blocks ($32\to64\to64$ channels, kernel sizes 5, 5, 3), each with BatchNorm and ReLU, followed by global average pooling and a linear layer (24\,933 parameters).
+The LSTM has two layers of hidden size 64 and a linear head applied to the last hidden state (53\,061 parameters).
+Each time step is labelled with the faulty motor once any $\gamma_i<1$, and healthy otherwise.
+Data are generated in closed-loop simulation: 350 training, 75 early-stopping, and 75 held-out episodes from disjoint seed ranges that exclude the evaluation seeds.
+About 20\% of episodes are healthy; faulty ones have a random motor, severity $\gamma\in\{0.0,0.25,0.50,0.70\}$, and $t_f\sim\mathcal U(2.0,5.5)$~s.
+The references are hover, figure-eight, and (in about 20\% of episodes) the aggressive trajectory. Wind is active in roughly 30\% of episodes and the IMU noise scale is drawn from $\mathcal U(1.0,1.5)$.
+Episodes are truncated at the first $60^\circ$ tilt to avoid post-crash bias.
+Windows are taken with a stride of 3 steps, and input statistics are computed on the training set only.
+Both networks are trained with class-weighted cross-entropy, Adam (learning rate $2\times10^{-3}$, batch size 256), at most 20 epochs, early stopping with patience 4, and three random seeds.
+At run time the raw alarm is $1-P(\text{healthy})>\tau$, where $\tau$ is calibrated on 40 separate healthy validation episodes to the common false-alarm target, and the class is the most probable motor.
 
 \subsection{Common Alarm Logic}
 All detectors share an $M$-of-$N$ confirmation ($M=\todo{3}$, $N=\todo{5}$) and are tuned to the same false-alarm target on validation data.
