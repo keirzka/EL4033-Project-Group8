@@ -1,0 +1,15 @@
+# 7-state body-frame Augmented EKF + per-motor one-sided CUSUM (owner: R3).
+# Tuned strictly on validation seeds 1300-1515 (within protocol val range 1000-1999)
+# to the common FAR target (<= 1.0 false alarms/min on healthy aggressive+wind flights).
+# Healthy std of e_i = 1 - gamma_hat_i (for R2's eval/theory.py CUSUM curve):
+#   sigma_e_nominal = 0.0092, sigma_e_aggressive_wind = 0.0272
+q_omega: [0.001, 0.001, 0.001]
+q_gamma: [0.003, 0.003, 0.003, 0.003]
+r_gyro: [0.0002, 0.0002, 0.0002]
+r_az: 0.16
+p0_omega: [0.01, 0.01, 0.01]
+p0_gamma: [0.01, 0.01, 0.01, 0.01]
+gamma_min: -0.5
+gamma_max: 2.0
+nu: 0.08
+h: 0.3844

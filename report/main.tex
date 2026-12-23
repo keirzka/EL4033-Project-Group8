@@ -24,8 +24,8 @@
 Body-Frame Augmented EKF with CUSUM versus 1D-CNN and LSTM}
 
 % Journal style author block. Fill names and NIM (same data as the Contribution Table).
-\author{\todo{Name 1 (NIM)}, \todo{Name 2 (NIM)}, \todo{Name 3 (NIM)}, \todo{Name 4 (NIM)}, and \todo{Name 5 (NIM)}%
-\thanks{EL4033 Robotics, Institut Teknologi Bandung, 2026--2027/I. Group TODO-N.}%
+\author{Ibrahim Hanif Mulyana (13222111), Keisha Rizka Syofyani (13524073), Didan Attaric (13222105), Kholida Rezki Khoiriah (13222071), and Muhammad Rafi Ad Darajat (13222016)%
+\thanks{EL4033 Robotics, Institut Teknologi Bandung, 2026--2027/I. Group 8.}%
 \thanks{Code: \texttt{TODO-git-url}. Video: \texttt{TODO-youtube-url}.}}
 
 \maketitle
@@ -100,16 +100,43 @@ where $l$ is the arm length and $c_\tau=k_Q/k_T$. The accelerometer measures spe
 \section{Methods}\label{sec:methods}
 %% Budget 2.0 pages. Classical: R3. Deep learning: R4. Baselines: R2 (short).
 \subsection{Static Residual Threshold and Nominal EKF with $\chi^2$ Test}
-\todo{R2/R3: nominal model prediction $y_{\mathrm{nom}}=\Lambda\mathbf{M}\bu+$gyroscopic term; whitened, smoothed residual; threshold $\tau$; isolation by residual direction.
-Nominal EKF: innovation $\chi^2$ test and residual-direction projection.}
+\todo{R2: static residual threshold --- nominal model prediction $y_{\mathrm{nom}}=\Lambda\mathbf{M}\bu+$gyroscopic term; whitened, smoothed residual; threshold $\tau$; isolation by residual direction.}
+
+The nominal EKF+$\chi^2$ detector tracks body angular rates $\boldsymbol{\omega}=[p,q,r]^\top$ under the fault-free assumption ($\gam=\mathbf{1}_4$, neglecting motor lag and wind). At each step $\Delta t=0.01$~s, $\boldsymbol{\omega}$ is propagated by second-order Runge--Kutta midpoint integration of $\dot{\boldsymbol{\omega}}=\mathbf{J}^{-1}(\mathbf{M}_\tau\bu-\boldsymbol{\omega}\times\mathbf{J}\boldsymbol{\omega})$, where $\mathbf{M}_\tau\in\mathbb{R}^{3\times4}$ denotes rows 2--4 of $\mathbf{M}$. The error covariance is propagated via $\mathbf{P}_{k|k-1}=\mathbf{F}_k\mathbf{P}_{k-1|k-1}\mathbf{F}_k^\top+\mathbf{Q}_\omega$ with second-order transition Jacobian $\mathbf{F}_k=\mathbf{I}_3+\Delta t\mathbf{A}_{\omega\omega}+\tfrac{1}{2}\Delta t^2\mathbf{A}_{\omega\omega}^2$ and
+\begin{equation}\label{eq:Aww}
+\mathbf{A}_{\omega\omega}(\boldsymbol{\omega})=
+\begin{bmatrix}
+0 & \frac{J_y-J_z}{J_x}r & \frac{J_y-J_z}{J_x}q\\
+\frac{J_z-J_x}{J_y}r & 0 & \frac{J_z-J_x}{J_y}p\\
+\frac{J_x-J_y}{J_z}q & \frac{J_x-J_y}{J_z}p & 0
+\end{bmatrix}.
+\end{equation}
+Given measurement $\mathbf{y}_k=[p_k,q_k,r_k,a_{z,k}]^\top$ and nominal prediction $\hat{\mathbf{y}}_{k|k-1}=[\hat{\boldsymbol{\omega}}_{k|k-1}^\top,\;\tfrac{1}{m}\sum_{i=1}^4 u_{k,i}]^\top$, the innovation $\mathbf{r}_k=\mathbf{y}_k-\hat{\mathbf{y}}_{k|k-1}$ has block-diagonal covariance $\mathbf{S}_k=\mathrm{blkdiag}(\mathbf{P}_{k|k-1}+\mathbf{R}_\omega,\,R_{a_z})$. The gyro block updates $(\hat{\boldsymbol{\omega}},\mathbf{P})$ in Joseph form, while detection uses the normalized innovation squared (NIS) statistic
+\begin{equation}\label{eq:chi2}
+d_k=\mathbf{r}_k^\top\mathbf{S}_k^{-1}\mathbf{r}_k > \tau.
+\end{equation}
+When $d_k>\tau$, motor isolation applies a one-sided whitened matched-filter projection onto each motor's loss-of-effectiveness signature $\mathbf{g}_{k,i}=[\Delta t\,\mathbf{J}^{-1}\mathbf{M}_{\tau,i}u_{k,i};\,u_{k,i}/m]^\top$:
+\begin{equation}\label{eq:ekf_iso}
+\hat{c}_k=\arg\max_{i\in\{1,\dots,4\}}\frac{-\mathbf{g}_{k,i}^\top\mathbf{S}_k^{-1}\mathbf{r}_k}{\sqrt{\mathbf{g}_{k,i}^\top\mathbf{S}_k^{-1}\mathbf{g}_{k,i}}}.
+\end{equation}
+Using $\mathbf{Q}_\omega=10^{-3}\mathbf{I}_3$, $\mathbf{R}_\omega=10^{-4}\mathbf{I}_3$, $R_{a_z}=0.16$, and $\mathbf{P}_0=10^{-2}\mathbf{I}_3$, calibration on 40 healthy aggressive validation flights (seeds 1300--1339) yields $\tau=13.22$, closely matching the theoretical $\chi^2_{4,0.99}=13.28$ quantile.
 
 \subsection{7-State Body-Frame AEKF with CUSUM}
-State $\mathbf{x}_a=[p,q,r,\gamma_1,\dots,\gamma_4]^\top$, measurement $[p,q,r,a_z]^\top$, random-walk effectiveness $\dot\gam=\mathbf{w}_\gamma$, 100~Hz.
-\todo{R3: Jacobians, noise covariances $Q,R$, initialisation.} Alarm for motor $i$ uses a one-sided CUSUM on $e_i(k)=1-\hat\gamma_i(k)$:
-\begin{equation}\label{eq:cusum}
-g_i(k)=\max\big(0,\,g_i(k-1)+e_i(k)-\nu\big),\qquad g_i(k)>h\Rightarrow\text{alarm motor }i.
+To estimate actuator effectiveness online alongside angular rates, the augmented state $\mathbf{x}_a=[\boldsymbol{\omega}^\top,\gam^\top]^\top\in\mathbb{R}^7$ models rotational dynamics $\dot{\boldsymbol{\omega}}=\mathbf{J}^{-1}(\mathbf{M}_\tau\mathrm{diag}(\bu)\gam-\boldsymbol{\omega}\times\mathbf{J}\boldsymbol{\omega})$ and random-walk effectiveness $\dot{\gam}=\mathbf{w}_\gamma$ at 100~Hz, again deliberately omitting motor lag and wind. Linearising about $(\hat{\boldsymbol{\omega}}_{k-1|k-1},\bu_k)$ gives the continuous-time Jacobian
+\begin{equation}\label{eq:A_aekf}
+\mathbf{A}_k=\begin{bmatrix}\mathbf{A}_{\omega\omega}(\hat{\boldsymbol{\omega}}_{k-1|k-1}) & \mathbf{J}^{-1}\mathbf{M}_\tau\mathrm{diag}(\bu_k)\\ \mathbf{0}_{4\times3} & \mathbf{0}_{4\times4}\end{bmatrix},
 \end{equation}
-\todo{Tuned values of $\nu$ and $h$ and how they were chosen.}
+discretised as $\mathbf{F}_k=\mathbf{I}_7+\Delta t\mathbf{A}_k+\tfrac{1}{2}\Delta t^2\mathbf{A}_k^2$ with midpoint state propagation. The measurement $\mathbf{y}_k=[p_k,q_k,r_k,a_{z,k}]^\top$ is linear in $\mathbf{x}_a$ with time-varying Jacobian
+\begin{equation}\label{eq:H_aekf}
+\mathbf{H}_k=\begin{bmatrix}\mathbf{I}_3 & \mathbf{0}_{3\times4}\\ \mathbf{0}_{1\times3} & \frac{1}{m}\bu_k^\top\end{bmatrix},
+\end{equation}
+and the covariance is updated in Joseph form. The filter is initialised at $\hat{\mathbf{x}}_{a,0}=[\mathbf{0}_3^\top,\mathbf{1}_4^\top]^\top$ with $\mathbf{P}_0=10^{-2}\mathbf{I}_7$, $\mathbf{Q}=\mathrm{diag}(10^{-3}\mathbf{I}_3,\,q_\gamma\mathbf{I}_4)$, and $\mathbf{R}=\mathrm{diag}(2\times10^{-4}\mathbf{I}_3,\,0.16)$. Effectiveness estimates are clipped only to wide safety bounds $[-0.5,2.0]$ so healthy fluctuations remain unbiased around $\gamma_i=1$.
+
+Alarm generation applies a one-sided CUSUM per motor to the estimated effectiveness loss $e_i(k)=1-\hat{\gamma}_i(k)$:
+\begin{equation}\label{eq:cusum}
+g_i(k)=\max\big(0,\,g_i(k-1)+e_i(k)-\nu\big),\qquad \max_i g_i(k)>h,
+\end{equation}
+isolating motor $\hat{c}_k=\arg\max_i g_i(k)$ whenever $\max_i g_i(k)>h$. Validation ablation over $q_\gamma\in[10^{-5},3\times10^{-2}]$ (seeds 1300--1731) reveals a clear bias--variance trade-off: $q_\gamma=10^{-5}$ slows post-fault tracking ($\hat{\gamma}$ RMSE $0.191$, median delay $100.5$~ms), whereas $q_\gamma=3\times10^{-2}$ tracks actuator-lag transients ($\sigma_{e,\mathrm{agg}}=0.047$, RMSE $0.102$, inflating $h$ and held-out FAR). Selecting $q_\gamma=3\times10^{-3}$ minimises post-fault $\hat{\gamma}$ RMSE ($0.058$) with healthy $\sigma_{e,\mathrm{nom}}=0.0092$ ($\sigma_{e,\mathrm{agg}}=0.0272$ under aggressive gusts and $2.5\times$ noise). Setting drift $\nu=0.08$ ($\approx 2.9\,\sigma_{e,\mathrm{agg}}$, above the 99th-percentile healthy lag dip of $0.063$ yet well below mild $\gamma=0.80$ loss $e=0.20$) and calibrating on 40 healthy aggressive validation flights to $\le 1$~FA/min yields $h=0.384$.
 
 \subsection{1D-CNN and LSTM Classifiers}
 Input: sliding window $W=30$ steps (0.30~s at 100~Hz) of 10 standardized channels
@@ -132,7 +159,23 @@ All detectors share an $M$-of-$N$ confirmation ($M=\todo{3}$, $N=\todo{5}$) and 
 \section{Analysis}\label{sec:analysis}
 %% Owner: R5 (R2 supplies the hypothesis-test/CUSUM trade-off and the static-threshold analysis; R3 supplies observability). Budget 1.5 pages.
 \subsection{Observability of $\gam$}
-\todo{R3: local observability of $(p,q,r,\gam)$; $\mathrm{rank}(\mathbf{M})=4$ so all $\gamma_i$ are locally observable while $u_i>0$; degradation as thrust $\to0$.}
+For the 7-state body-frame system~\eqref{eq:A_aekf}--\eqref{eq:H_aekf} under piecewise-constant motor commands $\bu$, the local observability matrix constructed from the zeroth- and first-order output derivatives is
+\begin{equation}\label{eq:obs}
+\mathcal{O}_c(\boldsymbol{\omega},\bu)=\begin{bmatrix}\mathbf{H}\\\mathbf{H}\mathbf{A}\end{bmatrix}
+=\begin{bmatrix}
+\mathbf{I}_3 & \mathbf{0}_{3\times4}\\
+\mathbf{0}_{1\times3} & \tfrac{1}{m}\mathbf{M}_{0,:}\mathrm{diag}(\bu)\\
+\mathbf{A}_{\omega\omega}(\boldsymbol{\omega}) & \mathbf{J}^{-1}\mathbf{M}_\tau\mathrm{diag}(\bu)\\
+\mathbf{0}_{1\times3} & \mathbf{0}_{1\times4}
+\end{bmatrix}.
+\end{equation}
+Eliminating $\mathbf{A}_{\omega\omega}$ via elementary row operations with the top-left $\mathbf{I}_3$ block reduces $\mathcal{O}_c$ to $\mathrm{blkdiag}(\mathbf{I}_3,\mathbf{G}(\bu))$, where $\mathbf{G}(\bu)=\boldsymbol{\Lambda}\mathbf{M}\mathrm{diag}(\bu)\in\mathbb{R}^{4\times4}$ and $\boldsymbol{\Lambda}=\mathrm{diag}(m^{-1},J_x^{-1},J_y^{-1},J_z^{-1})$. Hence $\mathrm{rank}(\mathcal{O}_c)=3+\mathrm{rank}(\mathbf{G}(\bu))$, with exact determinant
+\begin{equation}\label{eq:detG}
+\det\mathbf{G}(\bu)=\frac{\det(\mathbf{M})}{m J_x J_y J_z}\prod_{i=1}^{4}u_i=-\frac{8l^2 c_\tau}{m J_x J_y J_z}\prod_{i=1}^{4}u_i.
+\end{equation}
+Because $l,c_\tau,m,J_x,J_y,J_z>0$, the augmented state is locally observable ($\mathrm{rank}(\mathcal{O}_c)=7$) if and only if $u_i>0$ for all $i\in\{1,\dots,4\}$, independent of $\boldsymbol{\omega}$ and $\gam$ and without GPS or magnetometer measurements. In discrete time, the two-step observability matrix $[\mathbf{H}_k^\top,(\mathbf{H}_k\mathbf{F}_k)^\top]^\top$ likewise achieves rank 7 whenever every $u_{k,i}>0$, so $\gam$ is locally observable from two consecutive IMU samples ($20$~ms at 100~Hz).
+
+At level hover ($u_i=u_{\mathrm{hov}}=mg/4=2.943$~N), the four rows of $\mathbf{M}$ are mutually orthogonal, so the singular values of $\mathbf{G}(\bu_{\mathrm{hov}})$ decouple into physical channels: roll/pitch differential modes $\sigma_{1,2}=\sqrt{2}l u_{\mathrm{hov}}/J_x=76.13$~rad/s$^2$, collective thrust ($a_z$) $\sigma_3=g/2=4.905$~m/s$^2$, and yaw reaction ($\dot{r}$) $\sigma_4=2c_\tau u_{\mathrm{hov}}/J_z=4.204$~rad/s$^2$. Yaw is therefore the observability bottleneck ($18\times$ weaker than roll/pitch), and $a_z$ is essential to resolve collective thrust loss without drift. Conversely, if any motor command saturates at $u_i=0$, column $i$ of $\mathbf{G}$ vanishes and $\mathrm{rank}(\mathcal{O}_c)$ drops to 6, rendering $\gamma_i$ instantaneously unobservable; uniformly scaling thrusts by $\alpha\in(0,1]$ scales $\sigma_{\min}(\mathbf{G})$ linearly by $\alpha$ and $\det\mathbf{G}$ by $\alpha^4$, degrading estimation accuracy during rapid descent or near-zero thrust.
 
 \subsection{Detection--False-Alarm Trade-off}
 \todo{R2: per-step $P_{FA}=Q(\tau)$, $P_D=Q(\tau-\mu)$; Siegmund approximation of CUSUM ARL$_0$/ARL$_1$ (verify against a textbook); conversion to FAR per minute and delay at 100~Hz.}
@@ -212,11 +255,11 @@ FAR resolution of S4); future work.}
 \toprule
 Name (NIM) & Responsibility & Report sections & Code & Experiments\\
 \midrule
-\todo{R1} & Quadrotor and fault simulation & Problem Formulation \& Modelling & \texttt{sim/} & Plant validation (hover, tracking, crash dynamics)\\
-\todo{R2} & Baseline and evaluation & Introduction \& Related Work; Experiment Setup & \texttt{detectors/residual\_thresh.py}, \texttt{eval/} & Threshold calibration; cross-detector benchmark\\
-\todo{R3} & Classical estimation & Methods (classical) & \texttt{detectors/ekf\_chi2.py}, \texttt{detectors/aekf\_cusum.py} & Tuning $Q,R,\nu,h$; EKF vs.\ AEKF; $Q_\gamma$ ablation\\
-\todo{R4} & Learning & Methods (deep learning) & \texttt{learning/} & Window and feature ablations; CNN vs.\ LSTM; 3--5 seeds\\
-\todo{R5} & Integration and robustness (PM) & Abstract; Analysis; Discussion; Conclusion & \texttt{pipeline/} & Wind/noise, OOD, ramp, pre-crash tests\\
+Ibrahim Hanif Mulyana (13222111) & Quadrotor and fault simulation & Problem Formulation \& Modelling & \texttt{sim/} & Plant validation (hover, tracking, crash dynamics)\\
+Keisha Rizka Syofyani (13524073) & Baseline and evaluation & Introduction \& Related Work; Experiment Setup & \texttt{detectors/residual\_thresh.py}, \texttt{eval/} & Threshold calibration; cross-detector benchmark\\
+Didan Attaric (13222105) & Classical estimation & Methods (classical); Analysis (observability) & \texttt{detectors/}: \texttt{ekf\_chi2.py}, \texttt{aekf\_cusum.py}, \texttt{tune\_classical.py} & Tuning $Q,R,\nu,h$; EKF vs.\ AEKF; $Q_\gamma$ ablation\\
+Kholida Rezki Khoiriah (13222071) & Learning & Methods (deep learning) & \texttt{learning/} & Window and feature ablations; CNN vs.\ LSTM; 3--5 seeds\\
+Muhammad Rafi Ad Darajat (13222016) & Integration and robustness (PM) & Abstract; Analysis; Discussion; Conclusion & \texttt{pipeline/} & Wind/noise, OOD, ramp, pre-crash tests\\
 \bottomrule
 \end{tabular}
 \end{table*}

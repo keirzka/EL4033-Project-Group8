@@ -41,6 +41,14 @@ def delay_ms_from_arl1(arl1, rate_hz=100.0):
     return 1000.0 * arl1 / rate_hz
 
 
+# R3 AEKF+CUSUM validation handoff (configs/aekf_cusum.yaml, val seeds 1300-1731):
+#   nu = 0.08, h = 0.3844
+#   Healthy std of e_i = 1 - gamma_hat_i:
+#     sigma_e_nominal = 0.00916  (nominal pre-fault flights, no wind, 1x IMU noise)
+#     sigma_e_agg     = 0.02723  (healthy aggressive flights, OU wind + 2.5x IMU noise)
+#   Normalized to sigma_e units for cusum_tradeoff(mu, k, hs):
+#     aggressive: k = nu / sigma_e_agg = 2.938, h_norm = h / sigma_e_agg = 14.117
+#     nominal:    k = nu / sigma_e_nominal = 8.734, h_norm = h / sigma_e_nominal = 41.965
 def cusum_tradeoff(mu, k, hs, rate_hz=100.0):
     """(FAR per minute, expected delay in ms) for each threshold h."""
     return [(far_per_min_from_arl0(arl_cusum(k, h, 0.0), rate_hz), delay_ms_from_arl1(arl_cusum(k, h, mu), rate_hz)) for h in hs]

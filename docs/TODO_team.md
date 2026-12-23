@@ -12,11 +12,11 @@ Nothing below can be skipped without breaking the shared benchmark; items marked
 - [ ] Review the PR `r2/baseline-eval`
 
 ## R3: Classical estimation
-- [ ] `detectors/ekf_chi2.py` and `detectors/aekf_cusum.py` following `detectors/base.py` (score semantics: protocol section 8)
-- [ ] Add `configs/ekf_chi2.yaml`, `configs/aekf_cusum.yaml`; `info['gamma_hat']` filled for the AEKF
-- [ ] Tune Q, R, nu, h on validation seeds 1000-1999 only, to the common FAR target (`far_target_per_min`); `eval.calibrate_threshold.calibrate_tau` works on any logged score
-- [ ] Send R2: sigma_e (healthy std of e_i = 1 - gamma_hat_i), nu and h, to draw the CUSUM theory curve (`eval/theory.py`)
-- [ ] Send R5: observability argument for Analysis
+- [x] `detectors/ekf_chi2.py` and `detectors/aekf_cusum.py` following `detectors/base.py` (score semantics: protocol section 8)
+- [x] Add `configs/ekf_chi2.yaml`, `configs/aekf_cusum.yaml`; `info['gamma_hat']` filled for the AEKF
+- [x] Tune Q, R, nu, h on validation seeds 1000-1999 only, to the common FAR target (`far_target_per_min`); `eval.calibrate_threshold.calibrate_tau` works on any logged score (`detectors/tune_classical.py`, `detectors/results_r3_ablation.csv`)
+- [x] Send R2: sigma_e (healthy std of e_i = 1 - gamma_hat_i), nu and h, to draw the CUSUM theory curve (`eval/theory.py`) — `nu = 0.08`, `h = 0.3844`, `sigma_e_nominal = 0.00916`, `sigma_e_agg = 0.02723` (also noted in `eval/theory.py`, `configs/aekf_cusum.yaml`, and `detectors/README.md`)
+- [x] Send R5: observability argument for Analysis (drafted in `report/main.tex` Section IV-A and verified in `tests/test_classical_detectors.py`)
 
 ## R4: Learning
 - [ ] `learning/streaming.py`: `CNN1DDetector`, `LSTMDetector` (W=30, standardization from training stats, raw per-step class, score = 1 - P(healthy))
