@@ -26,16 +26,16 @@ scenarios:
     desc: healthy aggressive, false-alarm test
     maneuver: aggressive
     wind: true
-    noise_scale: 2.5          # OPEN: plan says "cepat + gust", noise level not stated
+    noise_scale: 2.5          # LOCKED (R5): matched to S3 harsh noise level (2.5x)
     healthy_episodes: 16
   S5:
     desc: OOD severity and ramp
     maneuver: dynamic
-    wind: false               # OPEN: plan does not say whether S5 has wind
+    wind: false               # LOCKED (R5): isolates OOD severity/ramp from S3 wind+noise
     noise_scale: 1.0
     seeds_per_cell: 2
     fault_types:
       - {type: step, gamma: 0.35}
       - {type: step, gamma: 0.6}
       - {type: step, gamma: 0.8}
-      - {type: ramp, gamma: 0.5, ramp_s: 2.0}   # OPEN: ramp end value and duration not specified in plan
+      - {type: ramp, gamma: 0.5, ramp_s: 2.0}   # LOCKED (R5): -0.25/s linear ramp (reaches 0.625 at post_fault_s=1.5s)
