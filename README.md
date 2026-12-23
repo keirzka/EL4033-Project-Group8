@@ -3,7 +3,10 @@
 Detect and isolate a single motor loss-of-effectiveness fault of a quadrotor from IMU + motor commands, comparing
 five detectors: static residual threshold, nominal EKF + chi-square, 7-state body-frame AEKF + CUSUM, 1D-CNN, LSTM.
 
-> Status: Final. Report: [Done](https://drive.google.com/file/d/1WUzUpm8etZj_AMnpJWledZQxUshRSGfV/view?usp=drive_link). Video: TBD. Large files (trained models, raw logs): [Done](https://drive.google.com/file/d/1VJ5B2aFxpOdFsxIX5nNWvpqYfpC8b6D_/view?usp=drive_link) .
+> Status: Final
+> Report: https://drive.google.com/file/d/1UCKlHRWU0VvCp07v7c3DyDZkhg-oSonY/view?usp=drive_link
+> Video: https://youtu.be/OxOb0v2LXtA
+> Large files (trained models, raw logs): https://drive.google.com/file/d/1ClwWH4G0XgRgNYSGcrS0iVy8ZdAUHNlK/view?usp=sharing
 
 ## Layout
 | Path | Owner | Content |
@@ -40,6 +43,11 @@ make results     # check + tables (results/tables), figures (results/figures), r
 Detectors that are still stubs are skipped automatically.
 
 ## Contributors
-TBD (name, NIM, Git account), citations, license.
+
 | Role | Name | NIM | GitHub | Main Contributions |
-| R5 — Integration & Robustness (PM) | `Muhammad Rafi A.D.` | `13222016` | `@mrafiaddrjt` | `pipeline/`, locked `configs/scenarios.yaml` (S4/S5), balanced 180-episode calibration update (`eval/calibrate_threshold.py`, `configs/residual_thresh.yaml`), final 1,120-episode benchmark run |
+| :--- | :--- | :--- | :--- | :--- |
+| R1 — Quadrotor & Fault Simulation | Ibrahim Hanif Mulyana | `13222111` | `@ibrhmhnfm` | `sim/`, plant validation (hover, tracking, crash dynamics), Problem Formulation & Modelling |
+| R2 — Baseline & Evaluation | Keisha Rizka Syofyani | `13524073` | `@keirzka` | `detectors/residual_thresh.py`, `eval/`, `report_numbers.py`, threshold calibration, cross-detector benchmark, Introduction & Related Work, Experimental Setup |
+| R3 — Classical Estimation | Didan Attaric | `13222105` | `@ddaedan` | `detectors/` (`ekf_chi2.py`, `aekf_cusum.py`, `tune_classical.py`), tuning Q/R/ν/h, EKF vs. AEKF, Q_γ ablation, observability analysis |
+| R4 — Deep Learning | Kholida Rezki Khoiriah | `13222071` | `@rezkikholida` | `learning/`, window and feature ablations, CNN vs. LSTM (3–5 seeds), Methods (deep learning) |
+| R5 — Integration & Robustness (PM) | Muhammad Rafi Ad Darajat | `13222016` | `@mrafiaddrjt` | `pipeline/`, locked `configs/scenarios.yaml` (S4/S5), balanced 180-episode calibration update (`eval/calibrate_threshold.py`, `configs/residual_thresh.yaml`), final 1,120-episode benchmark run, Abstract/Analysis/Discussion/Conclusion |
