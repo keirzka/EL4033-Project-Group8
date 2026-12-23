@@ -3,7 +3,7 @@
 Detect and isolate a single motor loss-of-effectiveness fault of a quadrotor from IMU + motor commands, comparing
 five detectors: static residual threshold, nominal EKF + chi-square, 7-state body-frame AEKF + CUSUM, 1D-CNN, LSTM.
 
-> Status: Final. Report: TBD. Video: TBD. Large files (trained models, raw logs): https://drive.google.com/file/d/1ClwWH4G0XgRgNYSGcrS0iVy8ZdAUHNlK/view?usp=sharing .
+> Status: Final. Report: [Done](https://drive.google.com/file/d/1WUzUpm8etZj_AMnpJWledZQxUshRSGfV/view?usp=drive_link). Video: TBD. Large files (trained models, raw logs): [Done](https://drive.google.com/file/d/1VJ5B2aFxpOdFsxIX5nNWvpqYfpC8b6D_/view?usp=drive_link) .
 
 ## Layout
 | Path | Owner | Content |
