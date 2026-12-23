@@ -1,0 +1,6 @@
+detector,mean_ms,p95_ms
+residual_thresh,0.1455,0.284
+ekf_chi2,0.3216,0.5138
+aekf_cusum,0.3005,0.4546
+cnn1d,1.154,1.606
+lstm,1.522,2.146

@@ -32,7 +32,7 @@ def calibrate_tau(scores, target, M=3, N=5, dt=0.01):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--episodes", type=int, default=40)
+    ap.add_argument("--episodes", type=int, default=180)
     ap.add_argument("--protocol", default="configs/protocol.yaml")
     ap.add_argument("--out", default="configs/residual_thresh.yaml")
     a = ap.parse_args()
@@ -43,9 +43,13 @@ def main():
     L = 3
     raw = []
     for i in range(a.episodes):
-        aggressive = i % 2 == 1                      # half nominal, half wind + noise 2.5x
-        spec = dict(scenario="CAL", profile="hover", seed=lo + i, rep=0, fault_motor=0, severity=1.0,
-                    fault_type="none", wind=aggressive, noise_scale=2.5 if aggressive else 1.0)
+        prof = ("hover", "figure8", "aggressive")[i % 3]
+        spec = dict(scenario="CAL", profile=prof,
+                    maneuver="aggressive" if prof == "aggressive" else "dynamic",
+                    seed=lo + i, rep=0, fault_motor=0, severity=1.0,
+                    fault_type="none", wind=(i // 3) % 2 == 1, noise_scale=2.5 if (i // 3) % 2 == 1 else 1.0)
+        if (i + 1) % 10 == 0 or (i + 1) == a.episodes:
+            print(f"kalibrasi {i + 1}/{a.episodes}", flush=True)
         det = ResidualThreshold(P.m, P.J, P.M(), np.ones(4), np.inf, L)
         ep = run_episode(spec, [det])
         raw.append(ep["det"]["residual_thresh"]["raw_stat"][L:])

@@ -1,0 +1,6 @@
+detector,mean_ms,p95_ms,within_budget
+residual_thresh,0.0414,0.0708,True
+ekf_chi2,0.09947,0.1649,True
+aekf_cusum,0.1372,0.1953,True
+cnn1d,0.5563,0.8487,True
+lstm,0.8106,1.249,True

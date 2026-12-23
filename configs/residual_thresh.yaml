@@ -1,4 +1,7 @@
-# PLACEHOLDER. Overwritten by `make calibrate` once R1's real plant is wired in (do NOT commit mock-calibrated values).
 L: 3
-tau: 6.0
-sigma: [0.05, 0.5, 0.5, 0.5]
+sigma:
+- 0.1299157911185502
+- 0.8264629373005786
+- 0.8908860595010146
+- 0.5576700114285805
+tau: 10.52404471468386

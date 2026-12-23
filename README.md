@@ -3,15 +3,16 @@
 Detect and isolate a single motor loss-of-effectiveness fault of a quadrotor from IMU + motor commands, comparing
 five detectors: static residual threshold, nominal EKF + chi-square, 7-state body-frame AEKF + CUSUM, 1D-CNN, LSTM.
 
-> Status: skeleton. Report: TBD. Video: TBD. Large files (trained models, raw logs): TBD.
+> Status: Final. Report: TBD. Video: TBD. Large files (trained models, raw logs): https://drive.google.com/file/d/1ClwWH4G0XgRgNYSGcrS0iVy8ZdAUHNlK/view?usp=sharing .
 
 ## Layout
 | Path | Owner | Content |
 | --- | --- | --- |
-| `sim/` | R1 | quadrotor plant, controller; `mock_*` are stand-ins until the real plant lands |
-| `detectors/` | R2, R3 | `residual_thresh.py` (R2, done); `ekf_chi2.py`, `aekf_cusum.py` (R3, stubs); `registry.py`, `dummy.py` |
-| `learning/` | R4 | data generator, 1D-CNN/LSTM, training, `streaming.py` (stub) |
-| `pipeline/` | R5 | episode runner (working version on the mock plant) |
+| `sim/` | R1 | quadrotor plant, controller; 12-state quadrotor plant and cascaded PID controller; `mock_*` only used for tests|
+| `detectors/` | R2, R3 | `residual_thresh.py` (R2, done); `ekf_chi2.py`, `aekf_cusum.py` (R3, done); `registry.py`, `dummy.py` |
+| `learning/` | R4 | data generator, 1D-CNN/LSTM, training, `streaming.py` (done) |
+| `pipeline/` | R5 | episode runner (integrated with the actual 12-state plant) |
+|`results/` | R2, R5 | benchmark summary tables (`tables/`) and generated figures (`figures/`) |
 | `eval/` | R2 | alarm logic, metrics, calibration, benchmark runner, aggregation, plots |
 | `configs/` | all | `protocol.yaml`, `scenarios.yaml`, per-detector configs |
 | `docs/protocol.md` | all | interface, seeds, metric definitions, open items |
@@ -40,3 +41,5 @@ Detectors that are still stubs are skipped automatically.
 
 ## Contributors
 TBD (name, NIM, Git account), citations, license.
+| Role | Name | NIM | GitHub | Main Contributions |
+| R5 — Integration & Robustness (PM) | `Muhammad Rafi A.D.` | `13222016` | `@mrafiaddrjt` | `pipeline/`, locked `configs/scenarios.yaml` (S4/S5), balanced 180-episode calibration update (`eval/calibrate_threshold.py`, `configs/residual_thresh.yaml`), final 1,120-episode benchmark run |
